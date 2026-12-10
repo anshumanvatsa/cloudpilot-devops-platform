@@ -1,7 +1,7 @@
 # 🚀 CloudPilot – DevOps Deployment & Monitoring Platform
 
 🌐 **Live Demo:**
-👉 http://cloudpilot.13.60.57.168.sslip.io/
+👉 http://cloudpilot.54.79.165.130.sslip.io/
 
 ---
 
@@ -217,7 +217,7 @@ docker-compose up -d --build
 ```
 
 Access:
-👉 http://cloudpilot.13.60.57.168.sslip.io/
+👉 http://cloudpilot.54.79.165.130.sslip.io/
 
 ---
 
