@@ -27,8 +27,8 @@ export default defineConfig(({ mode }) => ({
     port: 3000,
     allowedHosts: [
       "localhost",
-      "13.60.57.168",
-      "cloudpilot.13.60.57.168.sslip.io",
+      "54.79.165.130",
+      "cloudpilot.54.79.165.130.sslip.io",
       "frontend"
 
     ],
