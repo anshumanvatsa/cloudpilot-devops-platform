@@ -151,14 +151,17 @@ cd cloudpilot-devops-platform
 
 ### 2. Configure Environment
 
-Create `.env` in backend:
+Copy the example files and fill in your own values (real `.env` files are git-ignored and must never be committed):
 
-```env id="env11"
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-POSTGRES_DB=appdb
-DATABASE_URL=postgresql://postgres:postgres@postgres:5432/appdb
-SECRET_KEY=your_secret_key
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Generate a strong JWT secret for `SECRET_KEY`, for example:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
 ---
