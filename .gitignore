@@ -24,10 +24,10 @@ dist-ssr
 *.sw?
 
 # Environment files — never commit secrets
-.env
-.env.local
-.env.production
-backend/.env
+**/.env
+**/.env.local
+**/.env.production
+!**/.env.example
 
 # Python cache
 __pycache__/
