@@ -32,7 +32,13 @@ def get_current_user(
     return user
 
 
+def require_member(user: User = Depends(get_current_user)) -> User:
+    if user.role == "guest":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Guest access is read-only")
+    return user
+
+
 def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != "admin":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin role required")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Guest access is read-only" if user.role == "guest" else "Admin role required")
     return user

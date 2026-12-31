@@ -55,14 +55,11 @@ export interface MetricPoint {
   time: string;
   cpu: number;
   memory: number;
-  network: number;
-  requests: number;
-  latency: number;
 }
 
 export interface DashboardKpis {
   activeDeployments: number;
-  averageCpu: number;
-  errorRate: number;
-  avgLatency: number;
+  cpu: number | null;
+  memory: number | null;
+  openAlerts: number;
 }

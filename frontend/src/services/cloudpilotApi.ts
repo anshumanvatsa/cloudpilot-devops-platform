@@ -65,9 +65,6 @@ export interface MetricsResponse {
   points: Array<{
     cpu: number;
     memory: number;
-    request_count: number;
-    latency: number;
-    network: number;
     timestamp: string;
   }>;
 }
@@ -122,10 +119,16 @@ export const cloudpilotApi = {
     throw new Error(data.detail || 'Login failed');
   },
 
+  async loginAsGuest() {
+    const tokens = await api.post<LoginResponse>('/auth/guest');
+    setTokens({ accessToken: tokens.access_token, csrfToken: tokens.csrf_token });
+    return tokens;
+  },
+
   async refresh() {
     const res = await api.post<LoginResponse>('/auth/refresh');
-    setTokens({ accessToken: res.data.access_token, csrfToken: res.data.csrf_token });
-    return res.data;
+    setTokens({ accessToken: res.access_token, csrfToken: res.csrf_token });
+    return res;
   },
 
   me() {

@@ -1,13 +1,13 @@
 import { FormEvent, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { LogIn, ShieldCheck } from 'lucide-react';
+import { Eye, LogIn, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login, loginLoading, isAuthenticated } = useAuthStore();
+  const { login, loginAsGuest, loginLoading, isAuthenticated } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -27,6 +27,18 @@ export default function LoginPage() {
     toast({
       title: 'Unable to sign in',
       description: 'Invalid credentials',
+      variant: 'destructive',
+    });
+  };
+
+  const onGuest = async () => {
+    if (await loginAsGuest()) {
+      navigate('/dashboard');
+      return;
+    }
+    toast({
+      title: 'Guest view is not available',
+      description: 'Please try again in a minute.',
       variant: 'destructive',
     });
   };
@@ -68,6 +80,14 @@ export default function LoginPage() {
             {loginLoading ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
+
+        <div className="mt-5 border-t border-border pt-5 space-y-2">
+          <Button type="button" variant="outline" className="w-full h-11 rounded-xl" disabled={loginLoading} onClick={() => void onGuest()}>
+            <Eye className="h-4 w-4" />
+            Look around as a guest
+          </Button>
+          <p className="text-xs text-center text-muted-foreground">No account needed. Guests can see everything but change nothing.</p>
+        </div>
       </div>
     </div>
   );

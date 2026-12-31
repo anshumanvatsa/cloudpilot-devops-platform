@@ -18,6 +18,7 @@ It replicates core functionalities of modern cloud platforms like **Vercel / Ren
 ### 🔐 Authentication
 
 * JWT-based login system
+* Read-only guest view, so anyone can look around the live demo
 * CSRF protection
 * Token refresh & session handling
 
@@ -36,8 +37,7 @@ It replicates core functionalities of modern cloud platforms like **Vercel / Ren
 
 * CPU usage tracking
 * Memory utilization
-* Request throughput & latency
-* Network metrics
+* Read from `docker stats` for the containers CloudPilot runs, averaged per container
 * Live updates via **WebSockets**
 
 ### 📜 Logs System

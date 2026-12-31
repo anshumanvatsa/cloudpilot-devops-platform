@@ -78,7 +78,7 @@ http.interceptors.request.use((config) => {
   const requiresCsrf = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
   const url = config.url ?? '';
   const isAuthBootstrapRequest =
-    url.includes('/auth/login') || url.includes('/auth/register') || url.includes('/auth/refresh');
+    url.includes('/auth/login') || url.includes('/auth/guest') || url.includes('/auth/register') || url.includes('/auth/refresh');
   if (requiresCsrf && !isAuthBootstrapRequest) {
     const token = csrfToken ?? getCookie(CSRF_COOKIE_NAME);
     if (token) {
@@ -102,6 +102,7 @@ http.interceptors.response.use(
     const requestUrl = originalRequest.url ?? '';
     const isAuthEndpoint =
       requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/guest') ||
       requestUrl.includes('/auth/register') ||
       requestUrl.includes('/auth/refresh');
 

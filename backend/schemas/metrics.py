@@ -4,14 +4,11 @@ from pydantic import BaseModel
 
 
 class MetricResponse(BaseModel):
-    cpu: int
-    memory: int
-    request_count: int
-    latency: int
-    network: int
+    cpu: float
+    memory: float
     timestamp: datetime
 
 
 class MetricsEnvelope(BaseModel):
-    source: str = "prometheus-compatible-simulator"
+    source: str = "docker-stats"
     points: list[MetricResponse]

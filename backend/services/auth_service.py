@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -24,17 +26,42 @@ class AuthService:
         if not valid_password:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
-        refresh_token = create_refresh_token(subject=user.email)
+        return AuthService._issue_tokens(user)
+
+    @staticmethod
+    def _issue_tokens(user: User) -> tuple[TokenResponse, str]:
         return (
             TokenResponse(
                 access_token=create_access_token(subject=user.email, role=user.role),
                 csrf_token="",
             ),
-            refresh_token,
+            create_refresh_token(subject=user.email),
         )
 
     @staticmethod
+    def login_guest(db: Session) -> tuple[TokenResponse, str]:
+        """Sign a visitor in to the shared read-only account. No password is involved."""
+        user = db.query(User).filter(User.email == settings.guest_email).first()
+        if settings.guest_login_enabled and user is None:
+            # Random and never stored in plain text, so the account can't be used through /login.
+            user = User(
+                email=settings.guest_email,
+                password_hash=get_password_hash(secrets.token_urlsafe(32)),
+                role="guest",
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+        # A normal account that already uses this address must never be handed out.
+        if not settings.guest_login_enabled or user is None or user.role != "guest":
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guest access is not available")
+        return AuthService._issue_tokens(user)
+
+    @staticmethod
     def register(payload: RegisterRequest, db: Session) -> User:
+        if payload.email == settings.guest_email:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
+
         existing_user = db.query(User).filter(User.email == payload.email).first()
         if existing_user:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
@@ -60,11 +87,7 @@ class AuthService:
         if not user:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
-        new_refresh_token = create_refresh_token(subject=user.email)
-        return (
-            TokenResponse(
-                access_token=create_access_token(subject=user.email, role=user.role),
-                csrf_token="",
-            ),
-            new_refresh_token,
-        )
+        if user.role == "guest" and not settings.guest_login_enabled:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Guest access is not available")
+
+        return AuthService._issue_tokens(user)
