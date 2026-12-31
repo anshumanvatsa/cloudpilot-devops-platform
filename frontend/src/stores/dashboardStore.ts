@@ -169,9 +169,6 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           time: new Date(point.timestamp).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }),
           cpu: point.cpu,
           memory: point.memory,
-          network: point.network,
-          requests: point.request_count,
-          latency: point.latency,
         })),
       });
     } catch (error) {
@@ -294,16 +291,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     }
   },
   appendMetricFromSocket: (payload) => {
-    const message = payload as Partial<{ timestamp: string; cpu: number; memory: number; network: number; request_count: number; latency: number }>;
+    const message = payload as Partial<{ timestamp: string; cpu: number; memory: number; }>;
     if (!message.timestamp) return;
 
     const point: MetricPoint = {
       time: new Date(message.timestamp).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }),
       cpu: Number(message.cpu ?? 0),
       memory: Number(message.memory ?? 0),
-      network: Number(message.network ?? 0),
-      requests: Number(message.request_count ?? 0),
-      latency: Number(message.latency ?? 0),
     };
 
     set((s) => ({ metrics: [...s.metrics.slice(-47), point] }));
@@ -329,14 +323,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     const state = get();
     const liveAlerts = state.alerts.filter((a) => !a.dismissed);
     const activeDeployments = state.deployments.filter((d) => d.status === 'success' || d.status === 'building').length;
-    const averageCpu = state.deployments.length > 0
-      ? Math.round(state.deployments.reduce((sum, item) => sum + item.cpu, 0) / state.deployments.length)
-      : 0;
-    const errorRate = Number(((liveAlerts.filter((a) => a.severity === 'error').length / Math.max(liveAlerts.length, 1)) * 100).toFixed(1));
-    const avgLatency = state.metrics.length > 0
-      ? Math.round(state.metrics.reduce((sum, point) => sum + point.latency, 0) / state.metrics.length)
-      : 0;
+    const latest = state.metrics[state.metrics.length - 1];
 
-    return { activeDeployments, averageCpu, errorRate, avgLatency };
+    return {
+      activeDeployments,
+      cpu: latest?.cpu ?? null,
+      memory: latest?.memory ?? null,
+      openAlerts: liveAlerts.length,
+    };
   },
 }));

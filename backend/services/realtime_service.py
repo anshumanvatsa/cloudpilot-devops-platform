@@ -1,17 +1,14 @@
 """
 realtime_service.py — Real-time broadcasting hub.
 
-The metrics_publisher() now reads actual container stats from Docker
-for all CloudPilot-managed containers. Falls back to simulated data
-if Docker is not available (useful for frontend-only development).
+metrics_publisher() reads container CPU and memory from Docker for all
+CloudPilot-managed containers. It never makes numbers up.
 """
 
 import asyncio
 import logging
-import random
 import subprocess
-import json
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import datetime, timezone
 from typing import Any
 
@@ -46,62 +43,44 @@ class RealtimeHub:
 hub = RealtimeHub()
 
 
-def _get_docker_stats() -> dict:
+def _docker(*args: str) -> str:
+    result = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=10, check=True)
+    return result.stdout.strip()
+
+
+def _get_docker_stats() -> dict[str, float] | None:
     """
-    Pull real CPU + memory from all cloudpilot-managed containers.
-    Returns aggregated stats or None if Docker is unavailable.
+    Average CPU and memory use of the running CloudPilot-managed containers,
+    or None when there are none or Docker can't be read.
     """
     try:
-        result = subprocess.run(
-            [
-                "docker", "stats", "--no-stream", "--format",
-                '{"id":"{{.ID}}","name":"{{.Name}}","cpu":"{{.CPUPerc}}","mem":"{{.MemPerc}}"}',
-                "--filter", "label=cloudpilot.managed=true",
-            ],
-            capture_output=True, text=True, timeout=5,
-        )
-        if result.returncode != 0 or not result.stdout.strip():
-            return {}
-
-        total_cpu = 0.0
-        total_mem = 0.0
-        count = 0
-
-        for line in result.stdout.strip().splitlines():
-            try:
-                row = json.loads(line)
-                total_cpu += float(row["cpu"].replace("%", "") or 0)
-                total_mem += float(row["mem"].replace("%", "") or 0)
-                count += 1
-            except (json.JSONDecodeError, ValueError):
-                continue
-
-        if count == 0:
-            return {}
-
+        # `docker stats` has no --filter option, so look the containers up first.
+        ids = _docker("ps", "-q", "--filter", "label=cloudpilot.managed=true").split()
+        if not ids:
+            return None
+        output = _docker("stats", "--no-stream", "--format", "{{.CPUPerc}} {{.MemPerc}}", *ids)
+        rows = [[float(value.rstrip("%")) for value in line.split()] for line in output.splitlines()]
         return {
-            "cpu": round(total_cpu / count, 1),
-            "memory": round(total_mem / count, 1),
+            "cpu": round(sum(row[0] for row in rows) / len(rows), 1),
+            "memory": round(sum(row[1] for row in rows) / len(rows), 1),
         }
-    except Exception:
-        return {}
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError, ZeroDivisionError) as exc:
+        logger.warning("Could not read Docker stats: %s", exc)
+        return None
+
+
+# Recent readings, so a page has a chart before its first live update.
+metrics_history: deque[dict[str, Any]] = deque(maxlen=48)
 
 
 async def metrics_publisher() -> None:
-    """Broadcast real Docker container stats (or simulated data) every 2 seconds."""
+    """Broadcast real container CPU and memory. Sends nothing when there is no reading."""
     while True:
-        real = _get_docker_stats()
-
-        payload = {
-            "cpu": real.get("cpu", random.randint(20, 85)),
-            "memory": real.get("memory", random.randint(35, 75)),
-            "latency": random.randint(30, 200),
-            "request_count": random.randint(100, 3000),
-            "network": random.randint(50, 500),
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "source": "real" if real else "simulated",
-        }
-        await hub.broadcast("metrics", payload)
+        stats = await asyncio.to_thread(_get_docker_stats)
+        if stats:
+            payload = {**stats, "timestamp": datetime.now(timezone.utc).isoformat()}
+            metrics_history.append(payload)
+            await hub.broadcast("metrics", payload)
         await asyncio.sleep(2)
 
 

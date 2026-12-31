@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from core.csrf import validate_csrf_token
-from core.dependencies import get_current_user
+from core.dependencies import get_current_user, require_member
 from core.rate_limiter import limiter
 from db.session import get_db
 from models.user import User
@@ -36,7 +36,7 @@ def acknowledge_alert(
     request: Request,
     alert_id: int,
     _: None = Depends(validate_csrf_token),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_member),
     db: Session = Depends(get_db),
 ):
     item = AlertsService.acknowledge(alert_id, db)

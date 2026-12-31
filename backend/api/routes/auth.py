@@ -28,10 +28,7 @@ def _cookie_common_kwargs(max_age_seconds: int, httponly: bool):
     }
 
 
-@router.post("/login", response_model=TokenResponse)
-@limiter.limit("10/minute")
-def login(response: Response, request: Request, payload: LoginRequest, db: Session = Depends(get_db)):
-    token_response, refresh_token = AuthService.login(payload, db)
+def _start_session(response: Response, token_response: TokenResponse, refresh_token: str) -> TokenResponse:
     csrf_token = secrets.token_urlsafe(32)
     token_response.csrf_token = csrf_token
 
@@ -51,6 +48,20 @@ def login(response: Response, request: Request, payload: LoginRequest, db: Sessi
     return token_response
 
 
+@router.post("/login", response_model=TokenResponse)
+@limiter.limit("10/minute")
+def login(response: Response, request: Request, payload: LoginRequest, db: Session = Depends(get_db)):
+    token_response, refresh_token = AuthService.login(payload, db)
+    return _start_session(response, token_response, refresh_token)
+
+
+@router.post("/guest", response_model=TokenResponse)
+@limiter.limit("10/minute")
+def guest(response: Response, request: Request, db: Session = Depends(get_db)):
+    token_response, refresh_token = AuthService.login_guest(db)
+    return _start_session(response, token_response, refresh_token)
+
+
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 @limiter.limit("5/minute")
 def register(request: Request, payload: RegisterRequest, db: Session = Depends(get_db)):
@@ -65,23 +76,7 @@ def refresh(response: Response, request: Request, db: Session = Depends(get_db))
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing refresh token")
 
     token_response, new_refresh_token = AuthService.refresh(refresh_token, db)
-    csrf_token = secrets.token_urlsafe(32)
-    token_response.csrf_token = csrf_token
-    refresh_max_age = settings.refresh_token_expire_minutes * 60
-
-    response.set_cookie(
-        settings.refresh_cookie_name,
-        new_refresh_token,
-        expires=datetime.now(timezone.utc) + timedelta(seconds=refresh_max_age),
-        **_cookie_common_kwargs(refresh_max_age, httponly=True),
-    )
-    response.set_cookie(
-        key="csrf_token",
-        value=csrf_token,
-        **_cookie_common_kwargs(refresh_max_age, httponly=False),
-    )
-
-    return token_response
+    return _start_session(response, token_response, new_refresh_token)
 
 
 @router.post("/logout")

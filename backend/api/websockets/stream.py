@@ -1,7 +1,7 @@
 """
 stream.py — WebSocket endpoints for real-time streaming.
 
-/ws/metrics — broadcasts live metrics (CPU/memory from Docker or simulated)
+/ws/metrics — broadcasts live metrics (container CPU/memory from Docker)
 /ws/logs    — broadcasts structured log events from all deployments
 /ws/build/{deployment_id} — per-deployment build log stream
 """
