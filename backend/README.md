@@ -159,9 +159,9 @@ docker compose up --build
 - GET /health
 - GET /ready
 
-## Default Seed User
+## Admin User
 
-- email: admin@cloudpilot.io
-- password: Admin@12345
+There is no default password. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters) in `backend/.env`. The admin account is created or updated to match them each time the backend starts.
 
-Change immediately in non-dev environments.
+- To set a new password on a server that is already running, use `scripts/secure-admin.sh`. It also changes `SECRET_KEY`, which signs everyone out.
+- Accounts made through `/api/auth/register` always get the `user` role.

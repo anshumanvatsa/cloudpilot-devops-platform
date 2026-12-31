@@ -9,7 +9,6 @@ class LoginRequest(BaseModel):
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str
-    role: str = "user"
 
 
 class RefreshRequest(BaseModel):
