@@ -8,8 +8,8 @@ import { toast } from '@/hooks/use-toast';
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login, loginLoading, isAuthenticated } = useAuthStore();
-  const [email, setEmail] = useState('admin@cloudpilot.io');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;

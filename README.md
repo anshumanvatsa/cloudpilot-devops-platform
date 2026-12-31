@@ -164,6 +164,8 @@ Generate a strong JWT secret for `SECRET_KEY`, for example:
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
+Set `ADMIN_PASSWORD` in `backend/.env` to a password of at least 12 characters. The admin login stays locked until you do.
+
 ---
 
 ### 3. Run with Docker

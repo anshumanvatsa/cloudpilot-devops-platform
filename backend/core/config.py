@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     environment: str = "development"
     api_prefix: str = "/api"
     secret_key: str = "change-me"
+    admin_email: str = "admin@cloudpilot.io"
+    admin_password: str | None = None
     access_token_expire_minutes: int = 30
     refresh_token_expire_minutes: int = 60 * 24 * 7
     database_url: str = "postgresql+psycopg://postgres:postgres@postgres:5432/appdb"

@@ -12,13 +12,9 @@ settings = get_settings()
 class AuthService:
     @staticmethod
     def login(payload: LoginRequest, db: Session) -> tuple[TokenResponse, str]:
-        print("LOGIN ATTEMPT:", payload.email)
         user = db.query(User).filter(User.email == payload.email).first()
         if not user:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
-
-        print("Stored hash:", user.password_hash)
-        print("Length:", len(user.password_hash))
 
         try:
             valid_password = verify_password(payload.password, user.password_hash)
@@ -46,7 +42,7 @@ class AuthService:
         user = User(
             email=payload.email,
             password_hash=get_password_hash(payload.password),
-            role=payload.role,
+            role="user",  # never taken from the request: sign-up is public
         )
         db.add(user)
         db.commit()
